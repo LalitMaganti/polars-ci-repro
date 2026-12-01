@@ -52,6 +52,6 @@ s=s.replace("""      - name: Free some disk space (remove unused packages)
       - name: Free some disk space (remove unused packages)
         uses: jlumbroso/free-disk-space@v1.3.1
         if: ${{ runner.os == 'Linux' }}""")
-s=s.replace("github.event_name != 'push' &&","!inputs.save-cache &&")
+s=s.replace("github.event_name != 'push' &&","inputs.save-cache == false &&")
 s=s.replace("github.event_name == 'pull_request' && matrix.python","true && matrix.python")
 open(dst,'w').write(s)

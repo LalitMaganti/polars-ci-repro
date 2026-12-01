@@ -217,33 +217,33 @@ jobs:
           python -c 'import polars_database'
 
       - name: Run doctests
-        if: !inputs.save-cache && matrix.python-version == '3.14' && matrix.os == 'ubuntu-latest' && !matrix.variant
+        if: inputs.save-cache == false && matrix.python-version == '3.14' && matrix.os == 'ubuntu-latest' && !matrix.variant
         run: |
           python tests/docs/run_doctest.py
           pytest tests/docs/test_user_guide.py -m docs
 
       - name: Run tests
-        if: !inputs.save-cache && matrix.python-version != '3.15t' && !matrix.variant
+        if: inputs.save-cache == false && matrix.python-version != '3.15t' && !matrix.variant
         env:
           POLARS_TIMEOUT_MS: 60000
         run: pytest -n auto -m "not release and not benchmark and not docs$EXTRA_PYTEST_MARKERS"
 
       - name: Run Python tests - POLARS_ENGINE_AFFINITY=in-memory
-        if: !inputs.save-cache && matrix.python-version != '3.15t' && matrix.variant == 'engine_affinity_in_memory'
+        if: inputs.save-cache == false && matrix.python-version != '3.15t' && matrix.variant == 'engine_affinity_in_memory'
         env:
           POLARS_ENGINE_AFFINITY: in-memory
           POLARS_TIMEOUT_MS: 60000
         run: pytest -n auto -m "not release and not benchmark and not docs$EXTRA_PYTEST_MARKERS"
 
       - name: Run tests async reader tests
-        if: !inputs.save-cache && matrix.os != 'windows-latest' && matrix.python-version != '3.15t' && !matrix.variant
+        if: inputs.save-cache == false && matrix.os != 'windows-latest' && matrix.python-version != '3.15t' && !matrix.variant
         env:
           POLARS_FORCE_ASYNC: 1
           POLARS_TIMEOUT_MS: 60000
         run: pytest -n auto -m "not release and not benchmark and not docs$EXTRA_PYTEST_MARKERS" tests/unit/io/
 
       - name: Run tests multiscan force empty capabilities
-        if: !inputs.save-cache && matrix.python-version != '3.15t' && !matrix.variant
+        if: inputs.save-cache == false && matrix.python-version != '3.15t' && !matrix.variant
         env:
           POLARS_FORCE_EMPTY_READER_CAPABILITIES: 1
           POLARS_TIMEOUT_MS: 60000
@@ -254,7 +254,7 @@ jobs:
           pytest -n auto -m "not release and not benchmark and not docs$EXTRA_PYTEST_MARKERS" tests/unit/io/test_iceberg_plugin_suite.py
 
       - name: Check import without optional dependencies
-        if: !inputs.save-cache && matrix.os == 'ubuntu-latest' && (matrix.python-version == '3.14' || matrix.python-version == '3.15t')
+        if: inputs.save-cache == false && matrix.os == 'ubuntu-latest' && (matrix.python-version == '3.14' || matrix.python-version == '3.15t')
         run: |
           declare -a deps=("pandas"
           "pyarrow"
@@ -274,7 +274,7 @@ jobs:
           done
 
       - name: Run free-threaded tests
-        if: !inputs.save-cache && matrix.python-version == '3.15t'
+        if: inputs.save-cache == false && matrix.python-version == '3.15t'
         run: |
           uv pip install $(grep -E '^(numpy|pandas|pyarrow|pydantic|hypothesis|pytest|pytest-xdist)([<>=!~]|$)' requirements-dev.txt)
           pytest -n auto -m "not release and not benchmark and not docs$EXTRA_PYTEST_MARKERS" tests/unit/constructors tests/unit/operations/test_comparison.py
