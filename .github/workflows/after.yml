@@ -36,6 +36,9 @@ jobs:
           repository: pola-rs/polars
           ref: ${{ inputs.sha }}
 
+      - name: Runner hardware
+        run: nproc; lscpu | grep 'Model name'; df -h /
+
       - name: Free some disk space (remove unused packages)
         uses: jlumbroso/free-disk-space@v1.3.1
 
@@ -108,11 +111,12 @@ jobs:
           ref: ${{ inputs.sha }}
 
       - name: Runner hardware
-        run: nproc; lscpu | grep 'Model name'
+        run: nproc; lscpu | grep 'Model name'; df -h /
 
+      # Only needed to build Polars; jobs that install the prebuilt wheels skip it.
       - name: Free some disk space (remove unused packages)
         uses: jlumbroso/free-disk-space@v1.3.1
-        if: ${{ runner.os == 'Linux' }}
+        if: ${{ runner.os == 'Linux' && env.PREBUILT_WHEELS != 'true' }}
 
       - name: Enable long paths on Windows
         if: matrix.os == 'windows-latest'
