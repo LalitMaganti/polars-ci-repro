@@ -1,0 +1,76 @@
+name: Trace Polars install (buildprof)
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        type: string
+        required: true
+env:
+  RUSTFLAGS: -C debuginfo=0
+  RUST_BACKTRACE: 1
+  PYTHONUTF8: 1
+defaults:
+  run:
+    working-directory: py-polars
+    shell: bash
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+    name: trace ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: pola-rs/polars
+          ref: ${{ inputs.sha }}
+      - run: nproc; lscpu | grep 'Model name'
+      - uses: jlumbroso/free-disk-space@v1.3.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Create virtual environment (test job only)
+        if: matrix.variant == 'before'
+        run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/py-polars/.venv/bin" >> $GITHUB_PATH
+          echo "VIRTUAL_ENV=$GITHUB_WORKSPACE/py-polars/.venv" >> $GITHUB_ENV
+      - name: Install Python dependencies (test job)
+        if: matrix.variant == 'before'
+        run: |
+          pip install uv
+          uv pip install -U typing-extensions
+          uv pip install --compile-bytecode -r requirements-dev.txt -r requirements-ci.txt --index-strategy=unsafe-best-match
+      - name: Install maturin (build job)
+        if: matrix.variant == 'after'
+        run: pip install 'maturin>=1.15.0'
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          env-vars: ImageVersion
+          shared-key: test-python
+          save-if: false
+      # The three "Install" steps of a test-python job today.
+      - uses: LalitMaganti/buildprof@v0.3.0
+        if: matrix.variant == 'before'
+        with:
+          artifact-name: polars-install-before
+          command: |
+            cd py-polars
+            uv pip uninstall polars-runtime-32 polars-runtime-64 polars-runtime-compat
+            pip install --no-deps -e .
+            maturin develop --manifest-path runtime/polars-runtime-32/Cargo.toml --features numa
+            maturin develop --manifest-path polars-iceberg/Cargo.toml
+            maturin develop --manifest-path polars-database/Cargo.toml
+      # The build-python-linux job.
+      - uses: LalitMaganti/buildprof@v0.3.0
+        if: matrix.variant == 'after'
+        with:
+          artifact-name: polars-build-after
+          command: |
+            cd py-polars
+            maturin build --profile dev --out dist --manifest-path runtime/polars-runtime-32/Cargo.toml --features numa
+            maturin build --profile dev --out dist --manifest-path polars-iceberg/Cargo.toml
+            maturin build --profile dev --out dist --manifest-path polars-database/Cargo.toml

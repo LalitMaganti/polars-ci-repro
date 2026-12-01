@@ -1,0 +1,1 @@
+Measurement repo for a pola-rs/polars CI change: build the abi3 runtime and plugins once for the Linux test-python jobs. before.yml/after.yml are test-python.yml (upstream / changed) adapted for workflow_dispatch; trace.yml records the build with buildprof.
